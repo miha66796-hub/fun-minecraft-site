@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft Fan Site — Игры, Видео и Гифки</title>
+    <!-- Подключаем пиксельный шрифт Minecraft -->
+    <link rel="preload" href="https://minecraft.wiki/images/Minecraft.woff2" as="font" type="font/woff2" crossorigin>
+    <style>
+        /* ===== Шрифты ===== */
+        @font-face {
+            font-family: 'Minecraft';
+            src: url('https://minecraft.wiki/images/Minecraft.woff2') format('woff2');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        /* ===== Базовые стили ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Minecraft', 'Courier New', monospace;
+            /* Анимированный фон из Minecraft Wiki (снег) */
+            background-image: url('https://hydra-media.cursecdn.com/minecraft-ru.gamepedia.com/d/d5/SchneeBG.gif');
+            background-size: cover;
+            background-attachment: fixed;
+            image-rendering: crisp-edges;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            /* Тёмная подложка для читаемости текста */
+            background-color: rgba(0, 0, 0, 0.75);
+            background-blend-mode: multiply;
+        }
+
+        /* ===== Заголовок ===== */
+        .header {
+            text-align: center;
+            padding: 2rem 1rem 1rem;
+            text-shadow: 4px 4px 0 #000;
+            position: relative;
+            z-index: 2;
+        }
+        .header h1 {
+            font-size: 3.5rem;
+            letter-spacing: 3px;
+            background: linear-gradient(180deg, #8b8b8b 0%, #3e3e3e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header .splash {
+            font-size: 1.2rem;
+            color: #ffff00;
+            animation: splashBounce 0.8s infinite alternate;
+        }
+
+        @keyframes splashBounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-5px); }
+        }
+
+        /* ===== Вкладки ===== */
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin: 1rem 0;
+            z-index: 2;
+        }
+        .tablink {
+            font-family: inherit;
+            background: #565656;
+            border: 3px solid #3d3d3d;
+            border-bottom: none;
+            color: #ddd;
+            padding: 12px 24px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            image-rendering: crisp-edges;
+            box-shadow: 0 4px 0 #1f1f1f;
+            transition: 0.07s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .tablink:hover {
+            background: #6b6b6b;
+        }
+        .tablink.active {
+            background: #8b8b8b;
+            color: #fff;
+            box-shadow: 0 2px 0 #1f1f1f;
+            transform: translateY(2px);
+        }
+
+        /* ===== Контент вкладок ===== */
+        .tabcontent {
+            display: none;
+            background: rgba(0, 0, 0, 0.8);
+            border: 3px solid #565656;
+            padding: 2rem;
+            width: 90%;
+            max-width: 1000px;
+            margin-bottom: 2rem;
+            image-rendering: crisp-edges;
+            z-index: 2;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+        }
+        .tabcontent.active {
+            display: block;
+        }
+
+        /* ===== Карточки ===== */
+        .card-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+        }
+        .card {
+            background: #3d3d3d;
+            border: 2px solid #1f1f1f;
+            padding: 1rem;
+            text-align: center;
+            width: 150px;
+            box-shadow: 4px 4px 0 #1f1f1f;
+        }
+        .card img {
+            width: 100%;
+            image-rendering: crisp-edges;
+        }
+
+        /* ===== Мини-игры ===== */
+        .game-area {
+            margin: 1rem 0;
+            padding: 1rem;
+            background: #2d2d2d;
+            border: 2px solid #1f1f1f;
+        }
+        .btn {
+            font-family: inherit;
+            background: #4caf50;
+            border: 2px solid #2e7d32;
+            color: white;
+            padding: 10px 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            image-rendering: crisp-edges;
+            box-shadow: 0 3px 0 #1b5e20;
+            transition: 0.07s;
+        }
+        .btn:hover {
+            background: #66bb6a;
+        }
+        .btn:active {
+            box-shadow: 0 1px 0 #1b5e20;
+            transform: translateY(2px);
+        }
+        .btn.danger {
+            background: #d32f2f;
+            border-color: #b71c1c;
+            box-shadow: 0 3px 0 #7f0000;
+        }
+
+        /* ===== Видео-контейнер ===== */
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            overflow: hidden;
+            max-width: 100%;
+            border: 2px solid #3d3d3d;
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ===== Галерея ===== */
+        .gallery {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+        }
+        .gallery img {
+            width: 200px;
+            border: 2px solid #1f1f1f;
+            image-rendering: crisp-edges;
+            transition: transform 0.2s;
+        }
+        .gallery img:hover {
+            transform: scale(1.05);
+            border-color: #8b8b8b;
+        }
+
+        /* ===== Футер ===== */
+        .footer {
+            margin-top: auto;
+            padding: 1rem;
+            text-align: center;
+            background: rgba(0,0,0,0.7);
+            width: 100%;
+            font-size: 0.8rem;
+            z-index: 2;
+        }
+
+        /* ===== Канвас частиц ===== */
+        #particleCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.4;
+        }
+
+        /* ===== Адаптивность ===== */
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            .tablink {
+                padding: 8px 12px;
+                font-size: 0.9rem;
+            }
+            .card {
+                width: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Канвас для анимации летящих частиц -->
+    <canvas id="particleCanvas"></canvas>
+
+    <div class="header">
+        <h1>MINECRAFT</h1>
+        <p class="splash">Создавай. Исследуй. Выживай!</p>
+    </div>
+
+    <!-- Кнопки вкладок -->
+    <div class="tabs">
+        <button class="tablink active" onclick="openTab(event, 'home')">🏠 Главная</button>
+        <button class="tablink" onclick="openTab(event, 'games')">🎮 Мини-игры</button>
+        <button class="tablink" onclick="openTab(event, 'video')">🎬 Фильм</button>
+        <button class="tablink" onclick="openTab(event, 'gallery')">🖼️ Галерея</button>
+        <button class="tablink" onclick="openTab(event, 'about')">ℹ️ О сайте</button>
+    </div>
+
+    <!-- ===== Главная ===== -->
+    <div id="home" class="tabcontent active">
+        <h2>Добро пожаловать в мир Minecraft!</h2>
+        <p>Этот сайт посвящён легендарной игре-песочнице. Здесь ты найдёшь анимированные гифки, мини-игры и даже фильм!</p>
+        <div class="card-grid">
+            <div class="card">
+                <img src="https://minecraft.wiki/images/Invicon_Clock.gif" alt="Часы">
+                <p>Часы</p>
+            </div>
+            <div class="card">
+                <img src="https://minecraft.wiki/images/Invicon_Compass.gif" alt="Компас">
+                <p>Компас</p>
+            </div>
+            <div class="card">
+                <img src="https://minecraft.wiki/images/Invicon_Gear.gif" alt="Шестерня">
+                <p>Шестерня</p>
+            </div>
+            <div class="card">
+                <img src="https://minecraft.wiki/images/Invicon_Stonecutter.gif" alt="Камнерез">
+                <p>Камнерез</p>
+            </div>
+        </div>
+        <p style="margin-top:1rem;">Все гифки взяты с <a href="https://minecraft.wiki" style="color:#8b8b8b;">Minecraft Wiki</a>.</p>
+    </div>
+
+    <!-- ===== Мини-игры ===== -->
+    <div id="games" class="tabcontent">
+        <h2>Мини-игры</h2>
+        <p>Выбери игру:</p>
+        <div class="tabs" style="margin-bottom:1rem;">
+            <button class="tablink" onclick="switchGame('clicker')">⛏️ Кликер</button>
+            <button class="tablink" onclick="switchGame('memory')">🧠 Память</button>
+            <button class="tablink" onclick="switchGame('quiz')">❓ Викторина</button>
+        </div>
+
+        <!-- Игра 1: Кликер -->
+        <div id="clickerGame" class="game-area">
+            <h3>Алмазный кликер</h3>
+            <p>Кликай по руде, чтобы добыть алмазы!</p>
+            <div id="oreBlock" style="font-size:5rem; cursor:pointer; user-select:none;" onclick="mineDiamond()">💎</div>
+            <p>Алмазы: <span id="diamondCount">0</span></p>
+            <button class="btn" onclick="buyUpgrade()">Улучшить кирку (Цена: <span id="upgradeCost">10</span>)</button>
+            <p>Уровень кирки: <span id="pickLevel">1</span> | +<span id="pickPower">1</span> алм./клик</p>
+        </div>
+
+        <!-- Игра 2: Мемори -->
+        <div id="memoryGame" class="game-area" style="display:none;">
+            <h3>Майнкрафт-мемори</h3>
+            <p>Найди пары одинаковых картинок.</p>
+            <div id="memoryBoard" style="display:grid; grid-template-columns: repeat(4, 80px); gap:5px; justify-content:center;"></div>
+            <p style="margin-top:10px;">Попытки: <span id="memAttempts">0</span></p>
+            <button class="btn" onclick="resetMemory()">Новая игра</button>
+        </div>
+
+        <!-- Игра 3: Викторина -->
+        <div id="quizGame" class="game-area" style="display:none;">
+            <h3>Викторина по Minecraft</h3>
+            <p id="questionText"></p>
+            <div id="answerButtons"></div>
+            <p style="margin-top:10px;">Счёт: <span id="quizScore">0</span></p>
+            <button class="btn" onclick="nextQuestion()">Следующий вопрос</button>
+        </div>
+    </div>
+
+    <!-- ===== Видео ===== -->
+    <div id="video" class="tabcontent">
+        <h2>Фильм «A Minecraft Movie»</h2>
+        <p>Официальный тизер на RUTUBE:</p>
+        <div class="video-container">
+            <iframe src="https://rutube.ru/play/embed/e6a826993029f1943ebe463297085548" 
+                    frameborder="0" 
+                    allow="clipboard-write; autoplay" 
+                    webkitAllowFullScreen 
+                    mozallowfullscreen 
+                    allowfullscreen>
+            </iframe>
+        </div>
+    </div>
+
+    <!-- ===== Галерея ===== -->
+    <div id="gallery" class="tabcontent">
+        <h2>Галерея обоев</h2>
+        <div class="gallery">
+            <img src="https://minecraft.wiki/images/Diamond_Ore_JE5_BE5.png" alt="Алмазная руда">
+            <img src="https://minecraft.wiki/images/Crafting_Table_JE4_BE3.png" alt="Верстак">
+            <img src="https://minecraft.wiki/images/Grass_Block_JE7_BE7.png" alt="Блок травы">
+            <img src="https://minecraft.wiki/images/Creeper_JE3_BE2.png" alt="Крипер">
+        </div>
+    </div>
+
+    <!-- ===== О сайте ===== -->
+    <div id="about" class="tabcontent">
+        <h2>О сайте</h2>
+        <p>Этот фанатский сайт создан в 2026 году для демонстрации возможностей HTML, CSS и JavaScript.</p>
+        <p>Все изображения и гифки взяты из открытых источников (Minecraft Wiki, GIPHY, Tenor).</p>
+        <p>Видео предоставлено платформой RUTUBE.</p>
+        <p>Сайт не является официальным продуктом Mojang или Microsoft.</p>
+    </div>
+
+    <div class="footer">
+        <p>© 2026 Minecraft Fan Site. Не официальный продукт. Сделано с любовью к кубическому миру.</p>
+    </div>
+
+    <script>
+        // ===== Переключение вкладок =====
+        function openTab(evt, tabId) {
+            const tabcontent = document.querySelectorAll('.tabcontent');
+            const tablinks = document.querySelectorAll('.tabs > .tablink');
+            tabcontent.forEach(tc => tc.classList.remove('active'));
+            tablinks.forEach(tl => tl.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            if (evt) evt.currentTarget.classList.add('active');
+        }
+
+        // ===== Переключение мини-игр =====
+        function switchGame(game) {
+            document.getElementById('clickerGame').style.display = 'none';
+            document.getElementById('memoryGame').style.display = 'none';
+            document.getElementById('quizGame').style.display = 'none';
+            if (game === 'clicker') document.getElementById('clickerGame').style.display = 'block';
+            if (game === 'memory') document.getElementById('memoryGame').style.display = 'block';
+            if (game === 'quiz') document.getElementById('quizGame').style.display = 'block';
+        }
+
+        // ===== Кликер =====
+        let diamonds = 0;
+        let pickLevel = 1;
+        let pickPower = 1;
+        let upgradeCost = 10;
+
+        function mineDiamond() {
+            diamonds += pickPower;
+            document.getElementById('diamondCount').textContent = diamonds;
+        }
+
+        function buyUpgrade() {
+            if (diamonds >= upgradeCost) {
+                diamonds -= upgradeCost;
+                pickLevel++;
+                pickPower = pickLevel;
+                upgradeCost = Math.floor(upgradeCost * 1.8);
+                document.getElementById('diamondCount').textContent = diamonds;
+                document.getElementById('pickLevel').textContent = pickLevel;
+                document.getElementById('pickPower').textContent = pickPower;
+                document.getElementById('upgradeCost').textContent = upgradeCost;
+            } else {
+                alert('Недостаточно алмазов!');
+            }
+        }
+
+        // ===== Мемори =====
+        const memoryIcons = [
+            'https://minecraft.wiki/images/Invicon_Blue_Key.gif',
+            'https://minecraft.wiki/images/Invicon_Clock.gif',
+            'https://minecraft.wiki/images/Invicon_Compass.gif',
+            'https://minecraft.wiki/images/Invicon_Cursor.gif',
+            'https://minecraft.wiki/images/Invicon_Gear.gif',
+            'https://minecraft.wiki/images/Invicon_Red_Key.gif',
+            'https://minecraft.wiki/images/Invicon_Stonecutter.gif',
+            'https://minecraft.wiki/images/Invicon_Yellow_Key.gif'
+        ];
+        let memoryCards = [];
+        let memoryFlipped = [];
+        let memoryAttempts = 0;
+        let memoryLocked = false;
+        let memoryMatched = 0;
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function resetMemory() {
+            memoryAttempts = 0;
+            memoryMatched = 0;
+            memoryLocked = false;
+            document.getElementById('memAttempts').textContent = '0';
+            const board = document.getElementById('memoryBoard');
+            board.innerHTML = '';
+            // Создаём пары
+            memoryCards = shuffleArray([...memoryIcons, ...memoryIcons]);
+            memoryFlipped = new Array(memoryCards.length).fill(false);
+            memoryCards.forEach((icon, index) => {
+                const card = document.createElement('div');
+                card.style.width = '80px';
+                card.style.height = '80px';
+                card.style.background = '#565656';
+                card.style.border = '2px solid #1f1f1f';
+                card.style.cursor = 'pointer';
+                card.style.display = 'flex';
+                card.style.alignItems = 'center';
+                card.style.justifyContent = 'center';
+                card.dataset.index = index;
+                card.addEventListener('click', flipCard);
+                board.appendChild(card);
+            });
+        }
+
+        function flipCard(e) {
+            if (memoryLocked) return;
+            const card = e.currentTarget;
+            const index = parseInt(card.dataset.index);
+            if (memoryFlipped[index]) return;
+            memoryFlipped[index] = true;
+            card.innerHTML = `<img src="${memoryCards[index]}" style="width:100%; height:100%; object-fit: contain;">`;
+            const flippedIndices = memoryFlipped.reduce((arr, val, idx) => val ? arr.concat(idx) : arr, []);
+            if (flippedIndices.length === 2) {
+                memoryAttempts++;
+                document.getElementById('memAttempts').textContent = memoryAttempts;
+                const [idx1, idx2] = flippedIndices;
+                if (memoryCards[idx1] === memoryCards[idx2]) {
+                    memoryMatched += 2;
+                    if (memoryMatched === memoryCards.length) {
+                        setTimeout(() => alert('Поздравляю! Ты нашёл все пары!'), 300);
+                    }
+                } else {
+                    memoryLocked = true;
+                    setTimeout(() => {
+                        document.querySelectorAll('#memoryBoard > div').forEach((c, i) => {
+                            if (i === idx1 || i === idx2) {
+                                c.innerHTML = '';
+                                memoryFlipped[i] = false;
+                            }
+                        });
+                        memoryLocked = false;
+                    }, 800);
+                }
+            }
+        }
+
+        // ===== Викторина =====
+        const quizData = [
+            { q: 'Как зовут создателя Minecraft?', a: ['Нотч', 'Джеб', 'Стив', 'Алекс'], correct: 0 },
+            { q: 'Какое существо шипит и взрывается?', a: ['Зомби', 'Крипер', 'Скелет', 'Паук'], correct: 1 },
+            { q: 'Из чего делают портал в Нижний мир?', a: ['Алмазы', 'Обсидиан', 'Золото', 'Железо'], correct: 1 },
+            { q: 'Сколько здоровья у игрока (в сердечках)?', a: ['5', '10', '20', '15'], correct: 1 },
+            { q: 'Какая руда самая редкая в обычном мире?', a: ['Железо', 'Золото', 'Изумруд', 'Алмаз'], correct: 2 }
+        ];
+        let quizIndex = 0;
+        let quizScore = 0;
+
+        function loadQuestion() {
+            if (quizIndex >= quizData.length) {
+                document.getElementById('questionText').textContent = 'Викторина завершена!';
+                document.getElementById('answerButtons').innerHTML = '';
+                return;
+            }
+            const q = quizData[quizIndex];
+            document.getElementById('questionText').textContent = q.q;
+            const btnContainer = document.getElementById('answerButtons');
+            btnContainer.innerHTML = '';
+            q.a.forEach((ans, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn';
+                btn.style.margin = '3px';
+                btn.textContent = ans;
+                btn.addEventListener('click', () => {
+                    if (i === q.correct) {
+                        quizScore++;
+                        document.getElementById('quizScore').textContent = quizScore;
+                        alert('Правильно!');
+                    } else {
+                        alert('Неправильно. Правильный ответ: ' + q.a[q.correct]);
+                    }
+                    quizIndex++;
+                    loadQuestion();
+                });
+                btnContainer.appendChild(btn);
+            });
+        }
+
+        function nextQuestion() {
+            loadQuestion();
+        }
+
+        // ===== Анимация частиц (квадратики) =====
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const particles = [];
+        const particleCount = 80;
+
+        function createParticle() {
+            return {
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                size: Math.random() * 8 + 4,
+                speedY: Math.random() * 1.2 + 0.3,
+                speedX: Math.random() * 0.5 - 0.25,
+                opacity: Math.random() * 0.7 + 0.3
+            };
+        }
+
+        for (let i = 0; i < particleCount; i++) {
+            particles.push(createParticle());
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                ctx.fillStyle = `rgba(180, 230, 180, ${p.opacity})`;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+                p.y += p.speedY;
+                p.x += p.speedX;
+                if (p.y > canvas.height + 20) {
+                    p.y = -20;
+                    p.x = Math.random() * canvas.width;
+                }
+                if (p.x > canvas.width) p.x = 0;
+                if (p.x < 0) p.x = canvas.width;
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // ===== Инициализация =====
+        window.addEventListener('load', () => {
+            resetMemory();
+            loadQuestion();
+            // Активируем первую вкладку по умолчанию
+            document.querySelector('.tablink').classList.add('active');
+            document.getElementById('home').classList.add('active');
+        });
+    </script>
+</body>
+</html>

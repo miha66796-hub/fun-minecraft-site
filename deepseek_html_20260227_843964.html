@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRIK Studio: Живая 2D-машина EV3 (патруль 3×4)</title>
+    <style>
+        body { background: #0f0f1a; color: #ddd; font-family: 'Segoe UI', Roboto, sans-serif; min-height: 100vh; display: flex; justify-content: center; align-items: center; margin: 0; padding: 20px; }
+        .workspace { max-width: 1200px; width: 100%; background: #1c1c2e; border-radius: 36px; padding: 30px; box-shadow: 0 25px 45px #00000080; border: 2px solid #5f5f9f; }
+        h2 { color: #b1b1ff; font-weight: 300; font-size: 2.2em; margin: 0 0 10px 0; letter-spacing: 2px; border-left: 8px solid #9a9aff; padding-left: 25px; }
+        .sim-panel { display: flex; gap: 25px; flex-wrap: wrap; margin-top: 30px; }
+        .canvas-area { flex: 3; min-width: 600px; background: #23233a; border-radius: 40px; padding: 25px; border: 2px solid #6d6daf; box-shadow: inset 0 0 25px #00000060; }
+        .control-area { flex: 1.2; background: #25253b; border-radius: 40px; padding: 25px; border: 2px solid #7b7bb5; display: flex; flex-direction: column; gap: 25px; box-shadow: 0 10px 0 #0f0f1e; }
+        .ev3-canvas-container { background: #2f2f4a; border-radius: 38px; padding: 20px; box-shadow: inset 0 0 0 2px #5a5a9a; }
+        canvas { display: block; width: 100%; aspect-ratio: 1/1; background: #2a2a3c; border-radius: 30px; box-shadow: 0 10px 0 #12121e; border: 3px solid #9a9aff; image-rendering: crisp-edges; }
+        .btn-big { background: #4d4d8a; border: none; color: white; font-size: 32px; font-weight: bold; padding: 25px 15px; border-radius: 60px; cursor: pointer; box-shadow: 0 12px 0 #25253a, 0 5px 20px #0000aa60; transition: 0.07s; border: 2px solid #c0c0ff; letter-spacing: 2px; }
+        .btn-big:active { transform: translateY(10px); box-shadow: 0 4px 0 #25253a; }
+        .stats { background: #1e1e32; border-radius: 30px; padding: 22px; border: 2px solid #6b6bb0; font-size: 22px; }
+        .stat-value { color: #f9f9b2; font-family: 'Courier New', monospace; font-size: 40px; font-weight: bold; background: #0f0f1f; padding: 10px 20px; border-radius: 50px; display: inline-block; margin: 5px 0; border: 2px solid gold; }
+        .legend { background: #2a2a44; padding: 18px; border-radius: 28px; font-size: 17px; border-left: 10px solid #b0b0ff; }
+        .legend span { color: #b0ffb0; font-weight: bold; }
+        .status-led { display: flex; align-items: center; gap: 15px; background: #1a1a2a; border-radius: 50px; padding: 15px 25px; }
+        .led { width: 30px; height: 30px; border-radius: 50%; background: #3a3a3a; box-shadow: 0 0 10px; }
+        .led.green { background: #2eff7e; box-shadow: 0 0 25px #00dd44; }
+        .small-note { color: #aaa; font-size: 15px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<div class="workspace">
+    <h2>⚡ EV3 2D · ПАТРУЛЬ КВАДРАТА (3 полных круга)</h2>
+    <div class="sim-panel">
+        <!-- 2D-сцена с машиной -->
+        <div class="canvas-area">
+            <div class="ev3-canvas-container">
+                <canvas id="ev3Canvas" width="600" height="600"></canvas>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-top: 20px; background: #1e1e32; border-radius: 30px; padding: 20px;">
+                <div class="status-led"><span class="led" id="ledMotor" style="background:#2eff7e; box-shadow:0 0 15px #0f0;"></span> Моторы Active</div>
+                <div class="status-led"><span class="led" id="ledCycle"></span> Внешний цикл [<span id="outerCycleDisplay">0</span>/3]</div>
+                <div class="status-led"><span class="led" id="ledInner"></span> Внутри [<span id="innerCycleDisplay">0</span>/4]</div>
+            </div>
+        </div>
+        <!-- Кнопки и статус -->
+        <div class="control-area">
+            <button class="btn-big" id="startBtn">▶ СТАРТ</button>
+            <div class="stats">
+                <div>🔁 Внешний цикл</div>
+                <div class="stat-value" id="outerStat">0 / 3</div>
+                <div style="margin-top:20px;">📐 Внутренний цикл</div>
+                <div class="stat-value" id="innerStat">0 / 4</div>
+            </div>
+            <div class="legend">
+                <span>🚗 Робот EV3</span> едет по квадрату<br>
+                <span>⏱️ 3 повторения внешнего цикла</span><br>
+                ↗️ 4 стороны + поворот 90°<br>
+                ⏹️ Финиш после 3 кругов
+            </div>
+            <div class="small-note">↓ Нажми СТАРТ — машина поедет. Кнопка — полный сброс и запуск.</div>
+        </div>
+    </div>
+</div>
+<script>
+(function() {
+    const canvas = document.getElementById('ev3Canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Параметры квадратного полигона (координаты углов)
+    const size = 400;          // сторона квадрата в пикселях
+    const offsetX = 100;       // отступ от левого края canvas
+    const offsetY = 100;
+
+    // Углы квадрата (A, B, C, D) по часовой стрелке, начиная с левого верхнего
+    const corners = [
+        { x: offsetX,          y: offsetY },          // A (0)
+        { x: offsetX + size,   y: offsetY },          // B (1)
+        { x: offsetX + size,   y: offsetY + size },   // C (2)
+        { x: offsetX,          y: offsetY + size }    // D (3)
+    ];
+
+    // Состояние машины
+    let currentCorner = 0;           // индекс текущего угла (от 0 до 3)
+    let outerLoopCount = 0;          // сколько раз полностью обошли квадрат (0..3)
+    let innerStep = 0;               // сколько сторон проехали внутри текущего квадрата (0..4)
+
+    let machineActive = false;        // двигается ли сейчас
+    let animationFrame = null;
+    let progress = 0.0;               // интерполяция от currentCorner до следующего (0..1)
+    const speed = 0.004;              // шаг интерполяции за кадр (чем меньше, тем плавнее)
+
+    // Флаги для блокировки двойного запуска
+    let resetRequested = false;
+
+    // Элементы интерфейса
+    const outerStat = document.getElementById('outerStat');
+    const innerStat = document.getElementById('innerStat');
+    const outerCycleDisplay = document.getElementById('outerCycleDisplay');
+    const innerCycleDisplay = document.getElementById('innerCycleDisplay');
+    const ledMotor = document.getElementById('ledMotor');
+    const ledCycle = document.getElementById('ledCycle');
+    const ledInner = document.getElementById('ledInner');
+    const startBtn = document.getElementById('startBtn');
+
+    function updateUI() {
+        outerStat.innerText = `${outerLoopCount} / 3`;
+        innerStat.innerText = `${innerStep} / 4`;
+        outerCycleDisplay.innerText = outerLoopCount;
+        innerCycleDisplay.innerText = innerStep;
+
+        // Светодиоды
+        if (machineActive) {
+            ledMotor.style.background = '#2eff7e';
+            ledMotor.style.boxShadow = '0 0 25px #00dd44';
+            ledCycle.style.background = outerLoopCount >= 3 ? '#aaa' : '#f7df6e';
+            ledCycle.style.boxShadow = outerLoopCount >= 3 ? 'none' : '0 0 15px yellow';
+            ledInner.style.background = (machineActive && innerStep < 4) ? '#b0b0ff' : '#3a3a3a';
+            ledInner.style.boxShadow = (machineActive && innerStep < 4) ? '0 0 20px #9a9aff' : 'none';
+        } else {
+            ledMotor.style.background = '#3a3a3a';
+            ledMotor.style.boxShadow = 'none';
+            ledCycle.style.background = '#3a3a3a';
+            ledCycle.style.boxShadow = 'none';
+            ledInner.style.background = '#3a3a3a';
+            ledInner.style.boxShadow = 'none';
+        }
+    }
+
+    // Получить следующую точку (куда едем) на основе currentCorner и innerStep
+    function getTargetCorner() {
+        // Движение от currentCorner к следующему углу по часовой
+        let nextIndex = (currentCorner + 1) % 4;
+        return corners[nextIndex];
+    }
+
+    // Отрисовка сцены, квадрата, машины
+    function drawScene() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Рисуем полигон (квадрат)
+        ctx.strokeStyle = '#8f8fd0';
+        ctx.lineWidth = 6;
+        ctx.setLineDash([15, 20]);
+        ctx.strokeRect(offsetX, offsetY, size, size);
+        ctx.setLineDash([]);
+
+        // Подписи углов (необязательно)
+        ctx.font = 'bold 22px "Segoe UI"';
+        ctx.fillStyle = '#b0b0ff';
+        ctx.fillText('A', corners[0].x - 25, corners[0].y - 15);
+        ctx.fillText('B', corners[1].x + 10, corners[1].y - 15);
+        ctx.fillText('C', corners[2].x + 10, corners[2].y + 35);
+        ctx.fillText('D', corners[3].x - 35, corners[3].y + 35);
+
+        // Рисуем машину — положение интерполируется
+        let startPt = corners[currentCorner];
+        let endPt = getTargetCorner();
+        let x = startPt.x + (endPt.x - startPt.x) * progress;
+        let y = startPt.y + (endPt.y - startPt.y) * progress;
+
+        // Тень
+        ctx.shadowColor = '#00000080';
+        ctx.shadowBlur = 20;
+        // Корпус EV3
+        ctx.fillStyle = '#354a7a';
+        ctx.beginPath();
+        ctx.ellipse(x, y, 32, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#5f7db0';
+        ctx.beginPath();
+        ctx.ellipse(x-5, y-5, 14, 8, 0, 0, Math.PI*2);
+        ctx.fill();
+        // колеса
+        ctx.fillStyle = '#222';
+        ctx.beginPath();
+        ctx.ellipse(x-20, y-10, 8, 12, 0, 0, Math.PI*2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(x+20, y-10, 8, 12, 0, 0, Math.PI*2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(x-20, y+8, 8, 12, 0, 0, Math.PI*2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(x+20, y+8, 8, 12, 0, 0, Math.PI*2);
+        ctx.fill();
+
+        // датчик цвета / глаз
+        ctx.fillStyle = '#f0f0b0';
+        ctx.beginPath();
+        ctx.arc(x-5, y-5, 6, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        ctx.arc(x-7, y-7, 2, 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+    }
+
+    // Логика перемещения, обновление счетчиков
+    function updateMachine() {
+        if (!machineActive) return;
+
+        // Двигаем прогресс
+        progress += speed;
+        if (progress >= 1.0) {
+            // Приехали в следующий угол
+            progress = 0.0;
+            currentCorner = (currentCorner + 1) % 4;
+            innerStep++;  // завершили одну сторону
+
+            // проверка завершения внутреннего цикла (квадрат пройден)
+            if (innerStep >= 4) {
+                innerStep = 0;      // сброс внутреннего счетчика
+                outerLoopCount++;   // полностью прошли периметр
+
+                if (outerLoopCount >= 3) {
+                    // Финиш: 3 полных круга
+                    machineActive = false;
+                    outerLoopCount = 3; // фиксируем 3
+                    innerStep = 0;
+                    updateUI();
+                    drawScene();
+                    return;
+                }
+                // иначе начинаем новый обход квадрата (следующий внешний цикл)
+                // currentCorner уже стоит на начальной точке (т.к. мы вернулись в A)
+                // дополнительных действий не нужно, просто продолжаем движение.
+            }
+            updateUI();
+        }
+
+        // Если мы на финише (outerLoopCount = 3), остановить моторы
+        if (outerLoopCount >= 3) {
+            machineActive = false;
+            updateUI();
+            drawScene();
+            return;
+        }
+
+        drawScene();
+    }
+
+    // Цикл анимации
+    function animate() {
+        if (machineActive) {
+            updateMachine();
+        } else {
+            drawScene(); // просто перерисовываем (статично)
+        }
+        animationFrame = requestAnimationFrame(animate);
+    }
+
+    // Полный сброс в исходное состояние (готов к старту)
+    function resetMachine() {
+        machineActive = false;
+        currentCorner = 0;          // стартуем из угла A
+        outerLoopCount = 0;
+        innerStep = 0;
+        progress = 0.0;
+        updateUI();
+        drawScene();
+    }
+
+    // Запуск движения (если не активно и не завершено)
+    function startMachine() {
+        if (machineActive) return;
+        // Если уже сделано 3 круга — сброс и старт заново
+        if (outerLoopCount >= 3) {
+            resetMachine();
+        }
+        machineActive = true;
+        updateUI();
+    }
+
+    // Обработчик кнопки "СТАРТ"
+    startBtn.addEventListener('click', () => {
+        startMachine();
+    });
+
+    // Инициализация: отрисовка, UI, запуск анимации
+    resetMachine();
+    animate();
+
+    // Доп. старт при загрузке можно не делать, ждём нажатия кнопки.
+    // но можно сделать автостарт для демо? уберем автостарт — строго по кнопке.
+    // принудительно отрисуем
+})();
+</script>
+</body>
+</html>
